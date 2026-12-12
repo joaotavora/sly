@@ -663,8 +663,12 @@
   (let ((annotations (ext:get-annotation name 'si::location :all)))
     (cond (annotations
            (loop for annotation in annotations
-                 collect (destructuring-bind (dspec file . pos) annotation
-                           `(,dspec ,(make-file-location file pos)))))
+                 collect (destructuring-bind (dspec &optional file . pos)
+                             annotation
+                           `(,dspec ,(if file
+                                         (make-file-location file pos)
+                                         (make-error-location
+                                          "No source location recorded"))))))
           (t
            (mapcan (lambda (type) (find-definitions-by-type name type))
                    (classify-definition-name name))))))

@@ -566,6 +566,29 @@ confronted with nasty #.-fu."
           (sly-check "Definition now at point." (looking-at regexp)))
       )))
 
+(def-sly-test find-definition.4
+    (name)
+    "Find definitions of a function defined without a source file."
+    '(("cl-user::sly-test-no-file-fn"))
+  (sly-check-top-level)
+  (sly-eval `(slynk:interactive-eval
+              ,(format "(cl:defun %s (x) x)" name)))
+  (let ((xrefs :none))
+    (sly-eval-async `(slynk:find-definitions-for-emacs ,name)
+      (lambda (result) (setq xrefs result)))
+    (sly-wait-condition "Definitions or debugger"
+                        (lambda ()
+                          (or (not (eq xrefs :none))
+                              (sly-db-get-default-buffer)))
+                        5)
+    (sly-check "No debugger" (not (sly-db-get-default-buffer)))
+    (sly-check ("Some definition of %S in %S" name xrefs)
+      (let ((case-fold-search t))
+        (cl-some (lambda (xref)
+                   (and (string-match-p "sly-test-no-file-fn" (car xref))
+                        (memq (car (cadr xref)) '(:location :error))))
+                 xrefs)))))
+
 (def-sly-test complete-symbol
     (prefix expected-completions)
     "Find the completions of a symbol-name prefix."
