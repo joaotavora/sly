@@ -1,6 +1,11 @@
 Upcoming version
 ----------------
 
+### Load Slynk with ASDF on Miser
+
+Slynk uses Miser's Gray streams and metaobject protocol when loaded
+through ASDF.
+
 ### ElDoc integration uses `eldoc-documentation-functions'
 
 `sly-autodoc-mode' now registers its documentation function in the
