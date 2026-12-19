@@ -4,7 +4,7 @@ Upcoming version
 ### Load Slynk with ASDF on Miser
 
 Slynk uses Miser's Gray streams and metaobject protocol when loaded
-through ASDF.
+through ASDF. The backend also supports single-threaded TCP connections.
 
 ### ElDoc integration uses `eldoc-documentation-functions'
 
