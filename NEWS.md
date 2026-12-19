@@ -5,6 +5,8 @@ Upcoming version
 
 Slynk uses Miser's Gray streams and metaobject protocol when loaded
 through ASDF. The backend also supports single-threaded TCP connections.
+Errors during a connected evaluation open SLY-DB with a backtrace and
+restarts.
 
 ### ElDoc integration uses `eldoc-documentation-functions'
 

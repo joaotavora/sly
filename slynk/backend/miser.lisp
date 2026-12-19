@@ -91,3 +91,32 @@
 
 (defimplementation getpid ()
   (miser-sys:getpid))
+
+;;; Debugger
+
+(defimplementation call-with-debugger-hook (hook fun)
+  (let ((*debugger-hook* hook)
+        ;; In batch mode Miser's invoke hook normally exits before consulting
+        ;; *DEBUGGER-HOOK*. Defer to the latter so MREPL can bind its own hook.
+        ;; BREAK clears *DEBUGGER-HOOK*, so handle it through the invoke hook.
+        (miser-ext:*invoke-debugger-hook*
+          (when hook
+            (lambda (condition old-hook)
+              (unless *debugger-hook*
+                (funcall hook condition old-hook))))))
+    (funcall fun)))
+
+(defvar *debugger-frames*)
+
+(defimplementation call-with-debugging-environment (debugger-loop-fn)
+  (let ((*debugger-frames*
+          (miser-internal/conditions/debugger::%frames most-positive-fixnum)))
+    (funcall debugger-loop-fn)))
+
+(defimplementation compute-backtrace (start end)
+  (loop for frame in *debugger-frames* for index from 0
+        while (or (null end) (< index end))
+        when (>= index start) collect frame))
+
+(defimplementation print-frame (frame stream)
+  (prin1 (or (nth-value 2 (function-lambda-expression frame)) '(lambda)) stream))
