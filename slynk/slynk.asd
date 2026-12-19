@@ -62,6 +62,8 @@
                  (:file "ecl")
                  #+lispworks
                  (:file "lispworks")
+                 #+miser
+                 (:file "miser")
                  #+sbcl
                  (:file "sbcl")
                  #+clasp
