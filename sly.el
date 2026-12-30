@@ -2414,18 +2414,26 @@ wants to input, and return CANCEL-ON-INPUT-RETVAL."
                      (throw catch-tag
                             (list #'error "Synchronous Lisp Evaluation aborted")))))
                 (cond (cancel-on-input
-                       ;; Setting `inhibit-quit' to t helps with
-                       ;; callers that wrap us in `while-no-input',
-                       ;; like `fido-mode' and Helm.  It doesn't seem
-                       ;; to create any specific problems, since
-                       ;; `sit-for' exits immediately given input
-                       ;; anyway.  This include the C-g input, and
-                       ;; thus even with `inhibit-quit' set to t, quit
-                       ;; happens immediately.  Like `jsonrpc-request',
-                       ;; also avoid redisplay while waiting.
+                       ;; Don't bind `inhibit-quit' here.  With it, a
+                       ;; pending key makes `sit-for' return
+                       ;; immediately without consuming the input,
+                       ;; and this wait degrades into a 100% CPU busy
+                       ;; loop in which C-g is ignored -- which is
+                       ;; also what happens when the Slynk worker
+                       ;; never replies (the loop had no connection
+                       ;; check).  Wait instead until input is
+                       ;; pending, then exit and return
+                       ;; CANCEL-ON-INPUT-RETVAL as documented; C-g
+                       ;; unwinds normally, and the surrounding
+                       ;; `unwind-protect' still records cancellation
+                       ;; so late replies are discarded safely.  Like
+                       ;; `jsonrpc-request', also avoid redisplay
+                       ;; while waiting.
                        (unwind-protect
-                           (let ((inhibit-quit t) (inhibit-redisplay t))
-                             (while (sit-for 30 t)))
+                           (let ((inhibit-redisplay t))
+                             (while (not (input-pending-p))
+                               (funcall check-conn)
+                               (accept-process-output nil 0.1)))
                          (setq cancelled t))
                        (funcall check-conn))
                       (t
